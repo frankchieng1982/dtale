@@ -11,7 +11,7 @@ import * as dtaleActions from '../../redux/actions/dtale';
 import * as settingsActions from '../../redux/actions/settings';
 import { useAppDispatch, useAppSelector } from '../../redux/hooks';
 import { selectDataId, selectEnableCustomFilters, selectQueryEngine, selectSettings } from '../../redux/selectors';
-import { FilterPreset, InstanceSettings, PredefinedFilterValue, QueryEngine } from '../../redux/state/AppState';
+import { FilterPreset, InstanceSettings, QueryEngine } from '../../redux/state/AppState';
 import { RemovableError } from '../../RemovableError';
 import * as CustomFilterRepository from '../../repository/CustomFilterRepository';
 import { Checkbox } from '../create/LabeledCheckbox';

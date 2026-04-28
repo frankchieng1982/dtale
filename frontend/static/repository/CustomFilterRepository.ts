@@ -26,7 +26,7 @@ export interface LoadInfoResponse extends GenericRepository.BaseResponse {
   outlierFilters: Record<string, OutlierFilter>;
   predefinedFilters: Record<string, PredefinedFilterValue>;
   invertFilter: boolean;
-  filterPresets: Record<string, FilterPreset>;
+  filterPresets?: Record<string, FilterPreset>;
 }
 
 /**
