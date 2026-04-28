@@ -363,6 +363,16 @@ export interface PredefinedFilterValue extends HasActivation {
   value?: any | any[];
 }
 
+/** Filter preset that saves filter configuration */
+export interface FilterPreset {
+  query?: string;
+  columnFilters?: Record<string, ColumnFilter>;
+  outlierFilters?: Record<string, OutlierFilter>;
+  predefinedFilters?: Record<string, PredefinedFilterValue>;
+  invertFilter?: boolean;
+  highlightFilter?: boolean;
+}
+
 /** Settings available to each instance (piece of data) of D-Tale */
 export interface InstanceSettings {
   locked?: string[];
@@ -392,6 +402,7 @@ export interface InstanceSettings {
   hide_row_expanders: boolean;
   isArcticDB?: number;
   enable_custom_filters: boolean;
+  filterPresets?: Record<string, FilterPreset>;
 }
 
 export const BASE_INSTANCE_SETTINGS: InstanceSettings = Object.freeze({
