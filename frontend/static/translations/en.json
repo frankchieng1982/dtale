@@ -484,7 +484,16 @@
     "context_variables_des4": "to only show rows where 'Col' is in list 'foo'",
     "No context variables are defined.": "No context variables are defined",
     "Context Variables": "Context Variables",
-    "Query Engine": "Query Engine"
+    "Query Engine": "Query Engine",
+    "Filter Presets": "Filter Presets",
+    "Select a preset": "Select a preset",
+    "Save Preset": "Save Preset",
+    "Apply Preset": "Apply Preset",
+    "Delete Preset": "Delete Preset",
+    "Preset Name": "Preset Name",
+    "Enter preset name": "Enter preset name",
+    "Save": "Save",
+    "Cancel": "Cancel"
   },
   "popup": {
     "Yes/No": "Yes/No",

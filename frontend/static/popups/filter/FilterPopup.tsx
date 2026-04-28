@@ -11,7 +11,7 @@ import * as dtaleActions from '../../redux/actions/dtale';
 import * as settingsActions from '../../redux/actions/settings';
 import { useAppDispatch, useAppSelector } from '../../redux/hooks';
 import { selectDataId, selectEnableCustomFilters, selectQueryEngine, selectSettings } from '../../redux/selectors';
-import { InstanceSettings, QueryEngine } from '../../redux/state/AppState';
+import { FilterPreset, InstanceSettings, QueryEngine } from '../../redux/state/AppState';
 import { RemovableError } from '../../RemovableError';
 import * as CustomFilterRepository from '../../repository/CustomFilterRepository';
 import { Checkbox } from '../create/LabeledCheckbox';
@@ -49,6 +49,10 @@ const FilterPopup: React.FC<WithTranslation> = ({ t }) => {
   const [columnFilters, setColumnFilters] = React.useState<Record<string, ColumnFilter>>({});
   const [outlierFilters, setOutlierFilters] = React.useState<Record<string, OutlierFilter>>({});
   const [error, setError] = React.useState<React.JSX.Element>();
+  const [filterPresets, setFilterPresets] = React.useState<Record<string, FilterPreset>>({});
+  const [selectedPreset, setSelectedPreset] = React.useState<string>('');
+  const [newPresetName, setNewPresetName] = React.useState<string>('');
+  const [showSaveDialog, setShowSaveDialog] = React.useState(false);
 
   React.useEffect(() => {
     CustomFilterRepository.loadInfo(dataId).then((response) => {
@@ -62,6 +66,7 @@ const FilterPopup: React.FC<WithTranslation> = ({ t }) => {
         setContextVars(response.contextVars);
         setColumnFilters(response.columnFilters);
         setOutlierFilters(response.outlierFilters);
+        setFilterPresets(response.filterPresets ?? {});
       }
     });
   }, []);
@@ -123,6 +128,89 @@ const FilterPopup: React.FC<WithTranslation> = ({ t }) => {
     setEngine(engine);
   };
 
+  const savePreset = async (): Promise<void> => {
+    if (!newPresetName.trim()) {
+      return;
+    }
+    const response = await CustomFilterRepository.saveFilterPreset(dataId, newPresetName.trim());
+    if (response?.error) {
+      setError(<RemovableError {...response} onRemove={() => setError(undefined)} />);
+      return;
+    }
+    if (response) {
+      setFilterPresets(response.filterPresets);
+      setShowSaveDialog(false);
+      setNewPresetName('');
+    }
+  };
+
+  const applyPreset = async (): Promise<void> => {
+    if (!selectedPreset) {
+      return;
+    }
+    const response = await CustomFilterRepository.applyFilterPreset(dataId, selectedPreset);
+    if (response?.error) {
+      setError(<RemovableError {...response} onRemove={() => setError(undefined)} />);
+      return;
+    }
+    if (response) {
+      if (response.query !== undefined) {
+        setQuery(response.query);
+      }
+      if (response.highlightFilter !== undefined) {
+        setHighlightFilter(response.highlightFilter);
+        await serverState.updateSettings({ highlightFilter: response.highlightFilter }, dataId);
+      }
+      if (response.columnFilters !== undefined) {
+        setColumnFilters(response.columnFilters);
+        await serverState.updateSettings({ columnFilters: response.columnFilters }, dataId);
+      }
+      if (response.outlierFilters !== undefined) {
+        setOutlierFilters(response.outlierFilters);
+        await serverState.updateSettings({ outlierFilters: response.outlierFilters }, dataId);
+      }
+      if (response.predefinedFilters !== undefined) {
+        await serverState.updateSettings({ predefinedFilters: response.predefinedFilters }, dataId);
+      }
+      if (response.invertFilter !== undefined) {
+        await serverState.updateSettings({ invertFilter: response.invertFilter }, dataId);
+      }
+      const updatedSettings: Partial<InstanceSettings> = {};
+      if (response.query !== undefined) {
+        updatedSettings.query = response.query;
+      }
+      if (response.highlightFilter !== undefined) {
+        updatedSettings.highlightFilter = response.highlightFilter;
+      }
+      if (getLocation().pathname.startsWith('/dtale/popup/filter')) {
+        getOpenerLocation().reload();
+      } else {
+        updateSettings(updatedSettings);
+      }
+    }
+  };
+
+  const deletePreset = async (): Promise<void> => {
+    if (!selectedPreset) {
+      return;
+    }
+    const response = await CustomFilterRepository.deleteFilterPreset(dataId, selectedPreset);
+    if (response?.error) {
+      setError(<RemovableError {...response} onRemove={() => setError(undefined)} />);
+      return;
+    }
+    if (response) {
+      setFilterPresets(response.filterPresets);
+      setSelectedPreset('');
+    }
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>): void => {
+    if (e.key === 'Enter') {
+      savePreset();
+    }
+  };
+
   return (
     <React.Fragment>
       <div className="modal-body filter-modal">
@@ -168,6 +256,64 @@ const FilterPopup: React.FC<WithTranslation> = ({ t }) => {
             defaultValue={queryEngine}
           />
         </div>
+        <div className="row pt-3 pb-3">
+          <span className="font-weight-bold col-auto pr-3">{t('Filter Presets', { ns: 'filter' })}</span>
+          <div className="col d-flex align-items-center">
+            <select
+              className="form-control col-auto mr-2"
+              value={selectedPreset}
+              onChange={(e) => setSelectedPreset(e.target.value)}
+            >
+              <option value="">{t('Select a preset', { ns: 'filter' })}</option>
+              {Object.keys(filterPresets).map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+            <button
+              className="btn btn-sm btn-secondary mr-2"
+              onClick={applyPreset}
+              disabled={!selectedPreset}
+            >
+              <span>{t('Apply Preset', { ns: 'filter' })}</span>
+            </button>
+            <button
+              className="btn btn-sm btn-danger mr-2"
+              onClick={deletePreset}
+              disabled={!selectedPreset}
+            >
+              <span>{t('Delete Preset', { ns: 'filter' })}</span>
+            </button>
+            <button className="btn btn-sm btn-primary" onClick={() => setShowSaveDialog(true)}>
+              <span>{t('Save Preset', { ns: 'filter' })}</span>
+            </button>
+          </div>
+        </div>
+        {showSaveDialog && (
+          <div className="row pt-2 pb-3 bg-light rounded p-3">
+            <div className="col-auto font-weight-bold pt-2">{t('Preset Name', { ns: 'filter' })}</div>
+            <div className="col">
+              <input
+                type="text"
+                className="form-control"
+                value={newPresetName}
+                onChange={(e) => setNewPresetName(e.target.value)}
+                onKeyPress={handleKeyPress}
+                placeholder={t('Enter preset name', { ns: 'filter' })}
+                autoFocus
+              />
+            </div>
+            <div className="col-auto">
+              <button className="btn btn-primary mr-2" onClick={savePreset}>
+                <span>{t('Save', { ns: 'filter' })}</span>
+              </button>
+              <button className="btn btn-secondary" onClick={() => setShowSaveDialog(false)}>
+                <span>{t('Cancel', { ns: 'filter' })}</span>
+              </button>
+            </div>
+          </div>
+        )}
         <div className="row">
           <div className="col-md-12">{contextVars.length > 0 && <ContextVariables contextVars={contextVars} />}</div>
         </div>
