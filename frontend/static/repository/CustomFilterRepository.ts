@@ -1,6 +1,6 @@
 import { ColumnFilter, OutlierFilter } from '../dtale/DataViewerState';
 import { buildURLString } from '../redux/actions/url-utils';
-import { FilterPreset, PredefinedFilter } from '../redux/state/AppState';
+import { FilterPreset, PredefinedFilterValue } from '../redux/state/AppState';
 
 import * as GenericRepository from './GenericRepository';
 
@@ -24,7 +24,7 @@ export interface LoadInfoResponse extends GenericRepository.BaseResponse {
   highlightFilter: boolean;
   columnFilters: Record<string, ColumnFilter>;
   outlierFilters: Record<string, OutlierFilter>;
-  predefinedFilters: Record<string, PredefinedFilter>;
+  predefinedFilters: Record<string, PredefinedFilterValue>;
   invertFilter: boolean;
   filterPresets: Record<string, FilterPreset>;
 }
@@ -68,7 +68,7 @@ export interface ApplyFilterPresetResponse extends GenericRepository.BaseRespons
   highlightFilter?: boolean;
   columnFilters?: Record<string, ColumnFilter>;
   outlierFilters?: Record<string, OutlierFilter>;
-  predefinedFilters?: Record<string, PredefinedFilter>;
+  predefinedFilters?: Record<string, PredefinedFilterValue>;
   invertFilter?: boolean;
 }
 
