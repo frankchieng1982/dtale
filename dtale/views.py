@@ -3789,7 +3789,7 @@ def get_filter_info(data_id):
     ctxt_vars = global_state.get_context_variables(data_id) or {}
     ctxt_vars = [dict(name=k, value=value_as_str(v)) for k, v in ctxt_vars.items()]
     curr_settings = global_state.get_settings(data_id) or {}
-    curr_settings = {
+    filter_settings = {
         k: v
         for k, v in curr_settings.items()
         if k
@@ -3802,7 +3802,103 @@ def get_filter_info(data_id):
             "highlightFilter",
         ]
     }
-    return jsonify(contextVars=ctxt_vars, success=True, **curr_settings)
+    filter_presets = curr_settings.get("filterPresets", {})
+    return jsonify(contextVars=ctxt_vars, success=True, filterPresets=filter_presets, **filter_settings)
+
+
+@dtale.route("/save-filter-preset/<data_id>")
+@exception_decorator
+def save_filter_preset(data_id):
+    """
+    :class:`flask:flask.Flask` route which saves the current filter configuration as a named preset.
+
+    :param data_id: integer string identifier for a D-Tale process's data
+    :type data_id: str
+    :return: JSON
+    """
+    preset_name = get_str_arg(request, "name")
+    if not preset_name:
+        raise ValueError("Preset name is required")
+
+    curr_settings = global_state.get_settings(data_id) or {}
+    filter_presets = curr_settings.get("filterPresets", {})
+
+    preset = {
+        "query": curr_settings.get("query"),
+        "columnFilters": curr_settings.get("columnFilters"),
+        "outlierFilters": curr_settings.get("outlierFilters"),
+        "predefinedFilters": curr_settings.get("predefinedFilters"),
+        "invertFilter": curr_settings.get("invertFilter"),
+        "highlightFilter": curr_settings.get("highlightFilter"),
+    }
+
+    filter_presets[preset_name] = preset
+    global_state.update_settings(data_id, {"filterPresets": filter_presets})
+    return jsonify(success=True, filterPresets=filter_presets)
+
+
+@dtale.route("/apply-filter-preset/<data_id>")
+@exception_decorator
+def apply_filter_preset(data_id):
+    """
+    :class:`flask:flask.Flask` route which applies a saved filter preset.
+
+    :param data_id: integer string identifier for a D-Tale process's data
+    :type data_id: str
+    :return: JSON
+    """
+    preset_name = get_str_arg(request, "name")
+    if not preset_name:
+        raise ValueError("Preset name is required")
+
+    curr_settings = global_state.get_settings(data_id) or {}
+    filter_presets = curr_settings.get("filterPresets", {})
+
+    if preset_name not in filter_presets:
+        raise ValueError("Filter preset '{}' not found".format(preset_name))
+
+    preset = filter_presets[preset_name]
+    updated_settings = {}
+
+    if "query" in preset:
+        updated_settings["query"] = preset["query"]
+    if "columnFilters" in preset:
+        updated_settings["columnFilters"] = preset["columnFilters"]
+    if "outlierFilters" in preset:
+        updated_settings["outlierFilters"] = preset["outlierFilters"]
+    if "predefinedFilters" in preset:
+        updated_settings["predefinedFilters"] = preset["predefinedFilters"]
+    if "invertFilter" in preset:
+        updated_settings["invertFilter"] = preset["invertFilter"]
+    if "highlightFilter" in preset:
+        updated_settings["highlightFilter"] = preset["highlightFilter"]
+
+    global_state.update_settings(data_id, updated_settings)
+    return jsonify(success=True, **updated_settings)
+
+
+@dtale.route("/delete-filter-preset/<data_id>")
+@exception_decorator
+def delete_filter_preset(data_id):
+    """
+    :class:`flask:flask.Flask` route which deletes a saved filter preset.
+
+    :param data_id: integer string identifier for a D-Tale process's data
+    :type data_id: str
+    :return: JSON
+    """
+    preset_name = get_str_arg(request, "name")
+    if not preset_name:
+        raise ValueError("Preset name is required")
+
+    curr_settings = global_state.get_settings(data_id) or {}
+    filter_presets = curr_settings.get("filterPresets", {})
+
+    if preset_name in filter_presets:
+        del filter_presets[preset_name]
+        global_state.update_settings(data_id, {"filterPresets": filter_presets})
+
+    return jsonify(success=True, filterPresets=filter_presets)
 
 
 @dtale.route("/xarray-coordinates/<data_id>")

@@ -1,6 +1,6 @@
 import { ColumnFilter, OutlierFilter } from '../dtale/DataViewerState';
 import { buildURLString } from '../redux/actions/url-utils';
-import { PredefinedFilter } from '../redux/state/AppState';
+import { FilterPreset, PredefinedFilter } from '../redux/state/AppState';
 
 import * as GenericRepository from './GenericRepository';
 
@@ -26,6 +26,7 @@ export interface LoadInfoResponse extends GenericRepository.BaseResponse {
   outlierFilters: Record<string, OutlierFilter>;
   predefinedFilters: Record<string, PredefinedFilter>;
   invertFilter: boolean;
+  filterPresets: Record<string, FilterPreset>;
 }
 
 /**
@@ -37,5 +38,73 @@ export interface LoadInfoResponse extends GenericRepository.BaseResponse {
 export async function loadInfo(dataId: string): Promise<LoadInfoResponse | undefined> {
   return await GenericRepository.getDataFromService<LoadInfoResponse>(
     buildURLString(`/dtale/filter-info/${dataId}`, {}),
+  );
+}
+
+/** Response for saving a filter preset */
+export interface SaveFilterPresetResponse extends GenericRepository.BaseResponse {
+  filterPresets: Record<string, FilterPreset>;
+}
+
+/**
+ * Save current filter configuration as a named preset.
+ *
+ * @param dataId the identifier of the data instance
+ * @param name the name of the preset to save
+ * @return response with updated filter presets
+ */
+export async function saveFilterPreset(
+  dataId: string,
+  name: string,
+): Promise<SaveFilterPresetResponse | undefined> {
+  return await GenericRepository.getDataFromService<SaveFilterPresetResponse>(
+    buildURLString(`/dtale/save-filter-preset/${dataId}`, { name }),
+  );
+}
+
+/** Response for applying a filter preset */
+export interface ApplyFilterPresetResponse extends GenericRepository.BaseResponse {
+  query?: string;
+  highlightFilter?: boolean;
+  columnFilters?: Record<string, ColumnFilter>;
+  outlierFilters?: Record<string, OutlierFilter>;
+  predefinedFilters?: Record<string, PredefinedFilter>;
+  invertFilter?: boolean;
+}
+
+/**
+ * Apply a saved filter preset.
+ *
+ * @param dataId the identifier of the data instance
+ * @param name the name of the preset to apply
+ * @return response with applied filter settings
+ */
+export async function applyFilterPreset(
+  dataId: string,
+  name: string,
+): Promise<ApplyFilterPresetResponse | undefined> {
+  return await GenericRepository.getDataFromService<ApplyFilterPresetResponse>(
+    buildURLString(`/dtale/apply-filter-preset/${dataId}`, { name }),
+  );
+}
+
+/** Response for deleting a filter preset */
+export interface DeleteFilterPresetResponse extends GenericRepository.BaseResponse {
+  filterPresets: Record<string, FilterPreset>;
+}
+
+/**
+ * Delete a saved filter preset.
+ *
+ * @param dataId the identifier of the data instance
+ * @param name the name of the preset to delete
+ * @return response with updated filter presets
+ */
+export async function deleteFilterPreset(
+  dataId: string,
+  name: string,
+): Promise<DeleteFilterPresetResponse | undefined> {
+  return await GenericRepository.getDataFromService<DeleteFilterPresetResponse>(
+    buildURLString(`/dtale/delete-filter-preset/${dataId}`, { name }),
   );
 }
