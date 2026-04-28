@@ -479,7 +479,16 @@
     "context_variables_des4": "仅显示'Col'在列表'foo'中的行",
     "No context variables are defined.": "没有定义上下文变量。",
     "Context Variables": "上下文变量",
-    "Query Engine": "查询引擎"
+    "Query Engine": "查询引擎",
+    "Filter Presets": "筛选预设",
+    "Select a preset": "选择预设",
+    "Save Preset": "保存预设",
+    "Apply Preset": "应用预设",
+    "Delete Preset": "删除预设",
+    "Preset Name": "预设名称",
+    "Enter preset name": "输入预设名称",
+    "Save": "保存",
+    "Cancel": "取消"
   },
   "popup": {
     "Yes/No": "是/否",
